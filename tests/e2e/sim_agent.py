@@ -341,8 +341,15 @@ class AgentSimulator:
         # HTTP client
         self.http: httpx.AsyncClient | None = None
         
-        # Extract gateway ID from target URL (simplified - in real scenario, fetch from gateway)
-        self.gateway_id = os.getenv("GATEWAY_ID", "SimGateway1234567890123456789012345678901234")
+        # Gateway ID (vendor pubkey) - REQUIRED for payment signing
+        self.gateway_id = os.getenv("GATEWAY_ID")
+        if not self.gateway_id:
+            raise ValueError(
+                "GATEWAY_ID environment variable is required. "
+                "Set it to the vendor's Solana public key (Base58). "
+                "This must match the pubkey derived from the gateway's MACHPAY_VENDOR_PRIVATE_KEY."
+            )
+        self.console.print(f"[dim]Using Gateway ID: {self.gateway_id[:8]}...{self.gateway_id[-8:]}[/dim]")
     
     async def setup(self):
         """Initialize connections and seed data."""
