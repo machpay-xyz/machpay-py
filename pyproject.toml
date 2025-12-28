@@ -1,0 +1,239 @@
+# ============================================================================
+# MachPay Python SDK
+# ============================================================================
+# Official Python SDK for AI Agents to interact with the MachPay Protocol.
+# Handles x402 payment negotiation, telemetry emission, and vendor discovery.
+#
+# Installation:
+#   pip install machpay
+#
+# Development:
+#   pip install -e ".[dev]"
+# ============================================================================
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "machpay"
+version = "0.1.0"
+description = "Official Python SDK for AI Agents to use MachPay micropayments"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "MachPay Team", email = "sdk@machpay.xyz" },
+]
+keywords = [
+    "machpay",
+    "payments",
+    "micropayments",
+    "ai-agents",
+    "solana",
+    "x402",
+    "mcp",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Internet :: WWW/HTTP",
+    "Typing :: Typed",
+]
+
+# =============================================================================
+# Dependencies
+# =============================================================================
+dependencies = [
+    # HTTP Client (async-first)
+    "httpx>=0.27.0",
+    
+    # Solana Cryptography
+    "solders>=0.21.0",           # Low-level crypto primitives (Ed25519, Pubkey)
+    "solana>=0.34.0",            # Solana RPC client
+    
+    # Data Validation & Settings
+    "pydantic>=2.7.0",           # Data models with validation
+    "pydantic-settings>=2.2.0", # Environment variable loading
+    
+    # Logging
+    "structlog>=24.1.0",         # Structured logging
+    
+    # Utilities
+    "typing-extensions>=4.0",    # Backported typing features
+]
+
+[project.optional-dependencies]
+# Development dependencies
+dev = [
+    # Testing
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=4.1",
+    "pytest-httpx>=0.30",       # Mock httpx requests
+    
+    # Linting & Formatting
+    "ruff>=0.4.0",
+    "mypy>=1.10",
+    
+    # Type stubs
+    "types-requests>=2.31",
+]
+
+# Documentation dependencies
+docs = [
+    "mkdocs>=1.5",
+    "mkdocs-material>=9.0",
+    "mkdocstrings[python]>=0.24",
+]
+
+# Metrics/observability (optional)
+metrics = [
+    "prometheus-client>=0.18",
+]
+
+# All extras
+all = [
+    "machpay[dev,docs,metrics]",
+]
+
+[project.urls]
+Homepage = "https://machpay.xyz"
+Documentation = "https://docs.machpay.xyz/sdk/python"
+Repository = "https://github.com/machpay/machpay-py"
+Changelog = "https://github.com/machpay/machpay-py/blob/main/CHANGELOG.md"
+
+# =============================================================================
+# CLI Entry Point
+# =============================================================================
+[project.scripts]
+machpay = "machpay.cli:main"
+
+# =============================================================================
+# Build Configuration
+# =============================================================================
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/README.md",
+    "/LICENSE",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/machpay"]
+
+# =============================================================================
+# Ruff (Linter + Formatter)
+# =============================================================================
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade
+    "ARG",    # flake8-unused-arguments
+    "SIM",    # flake8-simplify
+    "TCH",    # flake8-type-checking
+    "PTH",    # flake8-use-pathlib
+    "RUF",    # Ruff-specific rules
+]
+ignore = [
+    "E501",   # line too long (handled by formatter)
+    "B008",   # function call in default argument
+    "B904",   # raise without from inside except
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["machpay"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+
+# =============================================================================
+# Mypy (Type Checking)
+# =============================================================================
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_configs = true
+show_error_codes = true
+show_column_numbers = true
+pretty = true
+
+[[tool.mypy.overrides]]
+module = [
+    "solders.*",
+    "solana.*",
+]
+ignore_missing_imports = true
+
+# =============================================================================
+# Pytest
+# =============================================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = [
+    "-v",
+    "--tb=short",
+    "--strict-markers",
+]
+markers = [
+    "unit: Unit tests (fast, no external dependencies)",
+    "integration: Integration tests (may require network)",
+    "e2e: End-to-end tests (require full stack)",
+    "slow: Slow tests (skip by default)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+# =============================================================================
+# Coverage
+# =============================================================================
+[tool.coverage.run]
+source = ["src/machpay"]
+branch = true
+omit = [
+    "*/tests/*",
+    "*/__pycache__/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "@abstractmethod",
+]
+show_missing = true
+
+
