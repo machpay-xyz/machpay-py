@@ -1,45 +1,106 @@
-# MachPay Python SDK
+<p align="center">
+  <img src="https://machpay.xyz/logo.svg" alt="MachPay Logo" width="120" height="120">
+</p>
 
-> Official Python SDK for AI Agents to use MachPay micropayments.
+<h1 align="center">MachPay Agent SDK</h1>
 
-[![PyPI version](https://badge.fury.io/py/machpay.svg)](https://pypi.org/project/machpay/)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+<p align="center">
+  <strong>Enable your AI Agents to pay for API services, track spending, and emit telemetry with a single line of code.</strong>
+</p>
 
-## Features
+<p align="center">
+  <a href="https://pypi.org/project/machpay/"><img src="https://img.shields.io/pypi/v/machpay?color=blue&label=PyPI" alt="PyPI version"></a>
+  <a href="https://github.com/machpay-xyz/machpay-py/actions"><img src="https://img.shields.io/github/actions/workflow/status/machpay-xyz/machpay-py/ci.yml?branch=main&label=Build" alt="Build Status"></a>
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10+-blue.svg" alt="Python 3.10+"></a>
+  <a href="https://docs.machpay.xyz/sdk/python"><img src="https://img.shields.io/badge/docs-machpay.xyz-blueviolet" alt="Documentation"></a>
+</p>
 
-- 🔐 **x402 Payment Negotiation** - Automatic handling of HTTP 402 payment flows
-- 📊 **Telemetry Emission** - Send agent metrics to MachPay Receiver
-- 🔍 **Vendor Discovery** - Search and discover API vendors via MCP
-- 💰 **Balance Tracking** - Monitor agent solvency and runway
-- ⚡ **Async-First** - Built for high-performance async applications
+<p align="center">
+  <a href="#installation">Installation</a> •
+  <a href="#quickstart">Quickstart</a> •
+  <a href="#cli-usage">CLI</a> •
+  <a href="#configuration">Configuration</a> •
+  <a href="#examples">Examples</a> •
+  <a href="#documentation">Docs</a>
+</p>
+
+---
+
+## Why MachPay?
+
+MachPay enables **autonomous AI agents** to pay for API services using Solana micropayments. No credit cards, no subscriptions—just instant, programmatic payments.
+
+- 🔐 **x402 Payment Protocol** — Automatic HTTP 402 payment negotiation
+- 📊 **Real-time Telemetry** — Track spending, latency, and success rates
+- 🔍 **Vendor Discovery** — Find and compare API providers
+- 💰 **Balance Management** — Monitor solvency and set spending limits
+- ⚡ **Async-First** — Built for high-performance agent workloads
+
+---
 
 ## Installation
+
+### Using pip
 
 ```bash
 pip install machpay
 ```
 
-## Quick Start
+### Using Poetry
+
+```bash
+poetry add machpay
+```
+
+### From Source
+
+```bash
+git clone https://github.com/machpay-xyz/machpay-py.git
+cd machpay-py
+pip install -e .
+```
+
+---
+
+## Quickstart
+
+Get your agent making paid API calls in under 2 minutes.
+
+### Initialize the Client
+
+```python
+from machpay import MachPayClient
+
+# Option 1: From environment variables
+client = MachPayClient.from_env()
+
+# Option 2: From config file (~/.config/machpay/)
+client = MachPayClient.from_config()
+
+# Option 3: Direct initialization
+client = MachPayClient(
+    agent_secret="your-64-byte-keypair-base58",
+    network="devnet",
+    receiver_url="https://telemetry.machpay.xyz"
+)
+```
+
+### Make a Paid API Call
 
 ```python
 import asyncio
 from machpay import MachPayClient
 
 async def main():
-    # Initialize from environment variables
     async with MachPayClient.from_env() as client:
-        # Check balance
-        balance = await client.get_balance()
-        print(f"Balance: ${balance.usdc:.2f} USDC")
-        
-        # Make a paid API call (402 negotiation handled automatically)
+        # The SDK handles 402 payment negotiation automatically
         response = await client.pay_and_call(
-            url="https://gateway.vendor.xyz/v1/chat",
+            url="https://gateway.example.com/v1/chat",
             method="POST",
             json={
                 "model": "gpt-4",
-                "messages": [{"role": "user", "content": "Hello!"}]
+                "messages": [{"role": "user", "content": "Hello, world!"}]
             }
         )
         
@@ -48,51 +109,391 @@ async def main():
 asyncio.run(main())
 ```
 
-## Configuration
+### Check Your Balance
 
-Set these environment variables:
-
-```bash
-export MACHPAY_AGENT_SECRET='[...64-byte-keypair...]'
-export MACHPAY_NETWORK='devnet'  # or 'mainnet-beta'
-export MACHPAY_RPC_URL='https://api.devnet.solana.com'
-export MACHPAY_RECEIVER_URL='https://telemetry.machpay.xyz'
+```python
+async with MachPayClient.from_env() as client:
+    wallet = await client.get_wallet_balance()
+    
+    print(f"Wallet: {wallet.wallet_address}")
+    print(f"SOL:    {wallet.sol_balance:.4f}")
+    print(f"USDC:   ${wallet.usdc_balance:.2f}")
+    
+    if wallet.is_low_usdc:
+        print("⚠️  Low balance warning!")
 ```
 
-Or use the CLI to generate a keypair:
+---
+
+## CLI Usage
+
+The MachPay CLI helps you manage your agent identity and discover vendors.
+
+### Initialize a New Agent
+
+Generate a new keypair and create the configuration file:
 
 ```bash
 machpay init
-machpay link  # Connect to MachPay Console
+```
+
+```
+🔑 Generated new agent keypair
+   Public Key: mp_pk_7xKp...3nQm
+   Config: ~/.config/machpay/config.toml
+   Keypair: ~/.config/machpay/keypair.json
+
+💡 Next steps:
+   1. Fund your agent: machpay fund
+   2. Link to console: machpay link
+```
+
+### Check Your Balance
+
+View your agent's current wallet balance:
+
+```bash
 machpay balance
 ```
 
+```
+╭─────────────────────────────────────────────────────╮
+│                  💰 Wallet Balance                  │
+├─────────────────────────────────────────────────────┤
+│  Wallet   7xKpR2...3nQm                             │
+│                                                     │
+│  SOL      0.0500 SOL                                │
+│  USDC     $25.00 USDC                               │
+╰─────────────────────────────────────────────────────╯
+```
+
+### Search for Vendors
+
+Discover API vendors in the MachPay network:
+
+```bash
+machpay search "llm"
+```
+
+```
+Searching for vendors matching 'llm'...
+
+Found 3 Vendor(s)
+╭────┬─────────────────────┬────────────┬─────────────┬──────────╮
+│ ID │ Service Name        │ Price/Call │ Reliability │ Requests │
+├────┼─────────────────────┼────────────┼─────────────┼──────────┤
+│ 1  │ GPT-4 Gateway       │ $0.0050    │ 99.2%       │ 1,234    │
+│ 2  │ Claude Gateway      │ $0.0035    │ 98.7%       │ 892      │
+│ 3  │ Llama-3 Gateway     │ $0.0010    │ 97.5%       │ 2,456    │
+╰────┴─────────────────────┴────────────┴─────────────┴──────────╯
+
+Use vendor ID to configure payments in your agent code.
+```
+
+### Show Agent Identity
+
+Display your agent's public key and configuration:
+
+```bash
+machpay whoami
+```
+
+```
+╭─────────────────────────────────────────────────────╮
+│                    🤖 Agent Info                    │
+├─────────────────────────────────────────────────────┤
+│  Public Key   mp_pk_7xKpR2nM...Q3nQm                │
+│  Network      devnet                                │
+│  Config       ~/.config/machpay/config.toml         │
+│  Linked       ✓ Yes (user@example.com)              │
+╰─────────────────────────────────────────────────────╯
+```
+
+### Link to MachPay Console
+
+Connect your agent to the web dashboard:
+
+```bash
+machpay link
+```
+
+```
+🔗 Linking agent to MachPay Console...
+   Code: AF3K9P
+   
+   Enter this code at: https://console.machpay.xyz/link
+   Code expires in 10 minutes.
+```
+
+### All CLI Commands
+
+| Command | Description |
+|---------|-------------|
+| `machpay init` | Initialize a new agent keypair |
+| `machpay whoami` | Show agent public key and config |
+| `machpay balance` | Check wallet balance (SOL + USDC) |
+| `machpay search <query>` | Search for API vendors |
+| `machpay link` | Link agent to MachPay Console |
+| `machpay fund` | Request devnet tokens (devnet only) |
+| `machpay --help` | Show all available commands |
+
+---
+
+## Configuration
+
+### Environment Variables
+
+Configure the SDK using environment variables:
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `MACHPAY_AGENT_SECRET` | Yes* | — | Base58-encoded 64-byte Ed25519 keypair |
+| `MACHPAY_NETWORK` | No | `devnet` | Solana network (`devnet`, `mainnet-beta`) |
+| `MACHPAY_RPC_URL` | No | Auto | Solana RPC endpoint URL |
+| `MACHPAY_RECEIVER_URL` | No | `https://telemetry.machpay.xyz` | Telemetry receiver endpoint |
+| `MACHPAY_API_URL` | No | `https://api.machpay.xyz` | MachPay API for vendor discovery |
+| `MACHPAY_TELEMETRY_ENABLED` | No | `true` | Enable/disable telemetry emission |
+
+*Not required if using `machpay init` and `from_config()`.
+
+### Example `.env` File
+
+```bash
+# Agent Identity
+MACHPAY_AGENT_SECRET='base58-encoded-64-byte-keypair'
+
+# Network Configuration
+MACHPAY_NETWORK='devnet'
+MACHPAY_RPC_URL='https://api.devnet.solana.com'
+
+# Telemetry
+MACHPAY_RECEIVER_URL='https://telemetry.machpay.xyz'
+MACHPAY_TELEMETRY_ENABLED='true'
+```
+
+### Config File
+
+When using `machpay init`, configuration is stored in `~/.config/machpay/config.toml`:
+
+```toml
+[agent]
+network = "devnet"
+keypair_path = "~/.config/machpay/keypair.json"
+
+[telemetry]
+enabled = true
+receiver_url = "https://telemetry.machpay.xyz"
+emit_interval_seconds = 60
+
+[api]
+url = "https://api.machpay.xyz"
+timeout_seconds = 30
+```
+
+---
+
+## Examples
+
+### Basic Payment Flow
+
+```python
+import asyncio
+from machpay import MachPayClient
+
+async def call_llm_gateway():
+    async with MachPayClient.from_env() as client:
+        # Check balance before making calls
+        wallet = await client.get_wallet_balance()
+        if wallet.usdc_balance < 1.0:
+            raise Exception("Insufficient balance")
+        
+        # Make a paid API call
+        response = await client.pay_and_call(
+            url="https://llm.gateway.xyz/v1/chat/completions",
+            method="POST",
+            json={
+                "model": "gpt-4",
+                "messages": [
+                    {"role": "system", "content": "You are a helpful assistant."},
+                    {"role": "user", "content": "What is MachPay?"}
+                ],
+                "max_tokens": 150
+            }
+        )
+        
+        return response.json()
+
+result = asyncio.run(call_llm_gateway())
+print(result["choices"][0]["message"]["content"])
+```
+
+### Vendor Discovery
+
+```python
+import asyncio
+from machpay import MachPayClient
+
+async def find_cheapest_llm():
+    async with MachPayClient.from_env() as client:
+        vendors = await client.search_vendors("llm", limit=10)
+        
+        # Sort by price
+        vendors.sort(key=lambda v: v.price_per_call)
+        
+        cheapest = vendors[0]
+        print(f"Cheapest LLM: {cheapest.service_name}")
+        print(f"Price: ${cheapest.price_per_call:.4f}/call")
+        print(f"Reliability: {cheapest.success_rate:.1f}%")
+        
+        return cheapest.base_url
+
+asyncio.run(find_cheapest_llm())
+```
+
+### With Telemetry Tracking
+
+```python
+import asyncio
+from machpay import MachPayClient
+
+async def agent_loop():
+    async with MachPayClient.from_env() as client:
+        # Telemetry is automatically emitted in the background
+        
+        for i in range(10):
+            response = await client.pay_and_call(
+                url="https://api.gateway.xyz/v1/process",
+                method="POST",
+                json={"task": f"Task {i}"}
+            )
+            
+            print(f"Task {i}: {response.status_code}")
+            await asyncio.sleep(1)
+        
+        # Final telemetry flush happens on context exit
+
+asyncio.run(agent_loop())
+```
+
+### Error Handling
+
+```python
+import asyncio
+from machpay import MachPayClient, MachPayError, InsufficientBalanceError
+
+async def safe_payment():
+    async with MachPayClient.from_env() as client:
+        try:
+            response = await client.pay_and_call(
+                url="https://api.gateway.xyz/v1/expensive",
+                method="POST",
+                json={"data": "payload"}
+            )
+            return response.json()
+            
+        except InsufficientBalanceError as e:
+            print(f"Not enough funds: {e.required} USDC needed")
+            
+        except MachPayError as e:
+            print(f"Payment failed: {e}")
+
+asyncio.run(safe_payment())
+```
+
+---
+
+## API Reference
+
+### MachPayClient
+
+| Method | Description |
+|--------|-------------|
+| `from_env()` | Create client from environment variables |
+| `from_config()` | Create client from config file |
+| `get_wallet_balance()` | Get SOL and USDC balances |
+| `get_balance_lamports()` | Get SOL balance in lamports |
+| `pay_and_call(url, method, **kwargs)` | Make a paid HTTP request |
+| `search_vendors(query, limit)` | Search for API vendors |
+
+### WalletBalance
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `wallet_address` | `str` | Agent's Solana wallet address |
+| `sol_balance` | `float` | SOL balance |
+| `sol_lamports` | `int` | SOL balance in lamports |
+| `usdc_balance` | `float` | USDC balance |
+| `usdc_atomic` | `int` | USDC balance in atomic units |
+| `is_low_sol` | `bool` | True if SOL below threshold |
+| `is_low_usdc` | `bool` | True if USDC below threshold |
+
+### VendorSearchResult
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `vendor_id` | `int` | Unique vendor identifier |
+| `service_name` | `str` | Human-readable service name |
+| `base_url` | `str` | Gateway base URL |
+| `price_per_call` | `float` | Cost per API call in USDC |
+| `success_rate` | `float` | Historical success rate (%) |
+| `total_requests` | `int` | Total requests served |
+
+---
+
 ## Documentation
 
-- [Full Documentation](https://docs.machpay.xyz/sdk/python)
-- [API Reference](https://docs.machpay.xyz/sdk/python/api)
-- [Examples](./examples)
+- 📖 [Full Documentation](https://docs.machpay.xyz/sdk/python)
+- 📚 [API Reference](https://docs.machpay.xyz/sdk/python/api)
+- 🎯 [Examples](./examples)
+- 💬 [Discord Community](https://discord.gg/machpay)
+- 🐦 [Twitter](https://twitter.com/machpay_xyz)
+
+---
 
 ## Development
 
 ```bash
 # Clone the repository
-git clone https://github.com/machpay/machpay-py.git
+git clone https://github.com/machpay-xyz/machpay-py.git
 cd machpay-py
 
-# Install in development mode
+# Install with dev dependencies
 pip install -e ".[dev]"
 
 # Run tests
-pytest
+pytest -v
+
+# Type checking
+mypy src/
 
 # Lint & format
 ruff check src/
 ruff format src/
+
+# Build documentation
+cd docs && make html
 ```
+
+---
+
+## Contributing
+
+We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+---
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
+MIT License — see [LICENSE](LICENSE) for details.
 
+---
 
+<p align="center">
+  Built with ❤️ by the <a href="https://machpay.xyz">MachPay</a> team
+</p>

@@ -28,20 +28,19 @@ from solders.pubkey import Pubkey
 if TYPE_CHECKING:
     pass
 
-# Payment intent discriminator (matches backend)
-PAYMENT_INTENT_DISCRIMINATOR: int = 1
-
 # Struct format for PaymentIntent serialization
+# Matches the Go gateway's ToMessageBytes() format exactly:
+#   agent (32) + vendor (32) + amount (8) + nonce (8) + deadline (8) = 88 bytes
+#
 # <  = Little-endian
-# B  = unsigned char (u8) - discriminator
 # 32s = 32 bytes - agent pubkey
-# 32s = 32 bytes - gateway id
+# 32s = 32 bytes - gateway id (vendor)
 # Q  = unsigned long long (u64) - amount
 # Q  = unsigned long long (u64) - nonce
-# q  = signed long long (i64) - deadline
-PAYMENT_INTENT_FORMAT: str = "<B32s32sQQq"
+# Q  = unsigned long long (u64) - deadline (cast from i64 to u64 for wire format)
+PAYMENT_INTENT_FORMAT: str = "<32s32sQQQ"
 
-# Expected size: 1 + 32 + 32 + 8 + 8 + 8 = 89 bytes
+# Expected size: 32 + 32 + 8 + 8 + 8 = 88 bytes
 PAYMENT_INTENT_SIZE: int = struct.calcsize(PAYMENT_INTENT_FORMAT)
 
 
@@ -67,25 +66,26 @@ class PaymentIntent:
         """
         Serialize the payment intent to bytes.
         
-        Format matches the backend's Borsh-like serialization:
-        - discriminator (u8): 1
+        Format matches the Go gateway's ToMessageBytes() exactly:
         - agent_pubkey (32 bytes)
         - gateway_id (32 bytes)
         - amount (u64 LE)
         - nonce (u64 LE)
-        - deadline (i64 LE)
+        - deadline (u64 LE - cast from i64)
         
         Returns:
-            89-byte serialized payment intent.
+            88-byte serialized payment intent.
         """
+        # Ensure deadline is positive for u64 encoding
+        deadline_u64 = self.deadline if self.deadline >= 0 else 0
+        
         return struct.pack(
             PAYMENT_INTENT_FORMAT,
-            PAYMENT_INTENT_DISCRIMINATOR,
             bytes(self.agent_pubkey),
             bytes(self.gateway_id),
             self.amount,
             self.nonce,
-            self.deadline,
+            deadline_u64,
         )
 
 

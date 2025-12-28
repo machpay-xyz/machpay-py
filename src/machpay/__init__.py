@@ -24,7 +24,7 @@ __email__ = "sdk@machpay.xyz"
 from machpay.config import MachPayConfig
 
 # Client
-from machpay.client import MachPayClient
+from machpay.client import MachPayClient, VendorSearchResult, WalletBalance
 
 # Auth & Signing
 from machpay.auth import (
@@ -38,8 +38,11 @@ from machpay.auth import (
 # Exceptions
 from machpay.exceptions import (
     ConfigurationError,
+    DeadlineExpiredError,
+    GatewayUnreachableError,
     InsufficientFundsError,
     MachPayError,
+    PaymentError,
     PaymentRejectedError,
     PaymentRequiredError,
 )
@@ -49,6 +52,8 @@ __all__ = [
     "__version__",
     # Client
     "MachPayClient",
+    "WalletBalance",
+    "VendorSearchResult",
     # Config
     "MachPayConfig",
     # Auth
@@ -60,7 +65,10 @@ __all__ = [
     # Exceptions
     "MachPayError",
     "ConfigurationError",
+    "PaymentError",
     "PaymentRequiredError",
     "PaymentRejectedError",
     "InsufficientFundsError",
+    "DeadlineExpiredError",
+    "GatewayUnreachableError",
 ]

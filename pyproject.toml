@@ -63,6 +63,13 @@ dependencies = [
     "pydantic>=2.7.0",           # Data models with validation
     "pydantic-settings>=2.2.0", # Environment variable loading
     
+    # CLI
+    "click>=8.1.0",              # Command-line interface toolkit
+    "rich>=13.0.0",              # Rich text and formatting for CLI
+    
+    # Configuration
+    "toml>=0.10.2",              # TOML config file parsing
+    
     # Logging
     "structlog>=24.1.0",         # Structured logging
     
@@ -99,9 +106,14 @@ metrics = [
     "prometheus-client>=0.18",
 ]
 
+# E2E testing (database seeding)
+e2e = [
+    "asyncpg>=0.29.0",
+]
+
 # All extras
 all = [
-    "machpay[dev,docs,metrics]",
+    "machpay[dev,docs,metrics,e2e]",
 ]
 
 [project.urls]

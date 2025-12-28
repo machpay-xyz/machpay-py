@@ -1,0 +1,40 @@
+# ============================================
+# MachPay Python SDK - E2E Agent Simulator
+# ============================================
+# Lightweight image for running E2E test scenarios.
+#
+# Build:
+#   docker build -f Dockerfile.e2e -t machpay-agent-sim .
+#
+# Run:
+#   docker run --rm \
+#     -e TARGET_URL=http://gateway:8080/weather \
+#     -e MACHPAY_AGENT_SECRET=<base58-keypair> \
+#     machpay-agent-sim
+# ============================================
+
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Install dependencies
+RUN pip install --no-cache-dir \
+    httpx \
+    solders \
+    solana \
+    pydantic \
+    pydantic-settings \
+    structlog \
+    base58
+
+# Copy and install the SDK
+COPY . /app
+RUN pip install -e /app
+
+# Copy the scenario runner script
+COPY tests/e2e/scenario_runner.py /app/runner.py
+
+# Environment
+ENV PYTHONUNBUFFERED=1
+
+ENTRYPOINT ["python", "/app/runner.py"]

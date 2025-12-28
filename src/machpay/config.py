@@ -88,6 +88,11 @@ class MachPayConfig(BaseSettings):
         description="MachPay Receiver URL for telemetry",
     )
 
+    api_url: str = Field(
+        default="https://api.machpay.xyz",
+        description="MachPay API URL for vendor discovery and management",
+    )
+
     # ==========================================================================
     # Validators
     # ==========================================================================
