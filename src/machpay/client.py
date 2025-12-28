@@ -107,6 +107,38 @@ class WalletBalance:
 
 
 @dataclass
+class LinkResult:
+    """
+    Result of initiating an agent link.
+    
+    Contains the linking code and URL that the user should visit
+    to claim the agent in the MachPay Console.
+    
+    Attributes:
+        code: The 6-character linking code.
+        url: Full URL to claim the agent.
+        expires_in: Time until code expires in seconds.
+        
+    Example:
+        >>> result = await client.initiate_link()
+        >>> print(f"Visit: {result.url}")
+        >>> print(f"Code: {result.code}")
+    """
+    code: str
+    url: str
+    expires_in: int = 600
+    
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "LinkResult":
+        """Create a LinkResult from an API response dictionary."""
+        return cls(
+            code=data.get("code", ""),
+            url=data.get("url", ""),
+            expires_in=data.get("expires_in", 600),
+        )
+
+
+@dataclass
 class VendorSearchResult:
     """
     Vendor search result from the MachPay API.
@@ -148,13 +180,13 @@ class VendorSearchResult:
             VendorSearchResult instance populated from the data.
             
         Example:
-            >>> data = {"vendor_id": 1, "service_name": "GPT-4", ...}
+            >>> data = {"id": 1, "service_name": "GPT-4", ...}
             >>> vendor = VendorSearchResult.from_dict(data)
         """
         return cls(
-            vendor_id=data.get("vendor_id", data.get("id", 0)),
-            service_name=data.get("service_name", "Unknown"),
-            base_url=data.get("base_url", ""),
+            vendor_id=data.get("id", data.get("vendor_id", 0)),
+            service_name=data.get("service_name", data.get("name", "Unknown")),
+            base_url=data.get("base_url", data.get("url", "")),
             price_per_call=float(data.get("price_per_call", data.get("price", 0))),
             success_rate=float(data.get("success_rate", data.get("reliability", 100))),
             total_requests=int(data.get("total_requests", 0)),
@@ -615,6 +647,50 @@ class MachPayClient:
             data=data,
             timeout=timeout,
         )
+
+    # =========================================================================
+    # Agent Linking
+    # =========================================================================
+
+    async def initiate_link(self) -> LinkResult:
+        """
+        Initiate the agent linking flow.
+        
+        Requests a short-lived linking code from the MachPay API.
+        The user should visit the returned URL to claim this agent
+        in the MachPay Console.
+        
+        The linking code expires after 10 minutes.
+        
+        Returns:
+            LinkResult: Object containing the code, URL, and expiration.
+            
+        Raises:
+            MachPayError: If the API request fails.
+            RuntimeError: If client is not initialized.
+            
+        Example:
+            >>> async with MachPayClient.from_env() as client:
+            ...     result = await client.initiate_link()
+            ...     print(f"🔗 To link this agent, visit:")
+            ...     print(f"   {result.url}")
+            ...     print(f"   Code: {result.code} (expires in {result.expires_in}s)")
+        """
+        response = await self.http.post(
+            f"{self.config.api_url}/v1/link/init",
+            json={"public_key": self.address},
+            headers={"Content-Type": "application/json"},
+        )
+        
+        if response.status_code == 409:
+            # Agent is already linked
+            data = response.json()
+            raise MachPayError(
+                f"Agent is already linked: {data.get('message', 'Unknown error')}"
+            )
+        
+        response.raise_for_status()
+        return LinkResult.from_dict(response.json())
 
     # =========================================================================
     # Vendor Discovery

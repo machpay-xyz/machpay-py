@@ -34,6 +34,12 @@ RUN pip install -e /app
 # Copy the scenario runner script
 COPY tests/e2e/scenario_runner.py /app/runner.py
 
+# Copy test scripts
+COPY tests/manual_deposit.py /app/tests/manual_deposit.py
+
+# Copy E2E test scripts (including security tests)
+COPY tests/e2e/ /app/tests/e2e/
+
 # Environment
 ENV PYTHONUNBUFFERED=1
 

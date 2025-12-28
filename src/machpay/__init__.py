@@ -26,6 +26,9 @@ from machpay.config import MachPayConfig
 # Client
 from machpay.client import MachPayClient, VendorSearchResult, WalletBalance
 
+# Bond Management
+from machpay.bond import BondManager, AgentAccountData, GlobalBondData, format_usdc, parse_usdc
+
 # Auth & Signing
 from machpay.auth import (
     PaymentIntent,
@@ -56,6 +59,12 @@ __all__ = [
     "VendorSearchResult",
     # Config
     "MachPayConfig",
+    # Bond Management
+    "BondManager",
+    "AgentAccountData",
+    "GlobalBondData",
+    "format_usdc",
+    "parse_usdc",
     # Auth
     "load_keypair",
     "keypair_to_base58",
