@@ -39,6 +39,7 @@ from machpay.payment.negotiator import X402Negotiator
 
 if TYPE_CHECKING:
     from solders.keypair import Keypair
+    from machpay.discovery import DiscoveryClient
 
 
 # =============================================================================
@@ -261,6 +262,7 @@ class MachPayClient:
         self._http: httpx.AsyncClient | None = None
         self._negotiator: X402Negotiator | None = None
         self._signer = PaymentSigner()
+        self._discovery: "DiscoveryClient | None" = None
         
         # State
         self._initialized = False
@@ -318,6 +320,10 @@ class MachPayClient:
         This method is called automatically when exiting the async context
         manager. Call manually if not using `async with`.
         """
+        if self._discovery is not None:
+            # Discovery client shares our HTTP client, so just clear the reference
+            self._discovery = None
+        
         if self._rpc is not None:
             await self._rpc.close()
             self._rpc = None
@@ -425,6 +431,43 @@ class MachPayClient:
                 "Client not initialized. Use 'async with client:' or call 'await client.initialize()'"
             )
         return self._http
+
+    @property
+    def discovery(self) -> "DiscoveryClient":
+        """
+        Access the marketplace discovery client.
+        
+        Provides programmatic access to the MachPay Marketplace for
+        searching, comparing, and selecting API vendors.
+        
+        The discovery client is lazily initialized on first access
+        and shares configuration with the main client.
+        
+        Returns:
+            DiscoveryClient instance.
+        
+        Example:
+            >>> async with MachPayClient.from_env() as client:
+            ...     # Search for weather APIs
+            ...     results = await client.discovery.search("weather API")
+            ...     for v in results.vendors:
+            ...         print(f"{v.name}: ${v.pricing.price_usd}/req")
+            ...     
+            ...     # Get the best vendor
+            ...     best = results.top_by_rating(1)[0]
+            ...     print(f"Best: {best.name} ({best.metrics.uptime_pct}% uptime)")
+        """
+        if self._discovery is None:
+            from machpay.discovery import DiscoveryClient
+            
+            api_url = getattr(self.config, "api_url", DEFAULT_API_URL)
+            self._discovery = DiscoveryClient(
+                base_url=api_url,
+                api_key=None,  # Discovery is public
+                timeout=30.0,
+                http_client=self._http,  # Share HTTP client if initialized
+            )
+        return self._discovery
 
     # =========================================================================
     # Balance Methods

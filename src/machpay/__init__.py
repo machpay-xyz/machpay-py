@@ -26,6 +26,19 @@ from machpay.config import MachPayConfig
 # Client
 from machpay.client import MachPayClient, VendorSearchResult, WalletBalance
 
+# Discovery
+from machpay.discovery import (
+    DiscoveryClient,
+    VendorInfo,
+    VendorMetrics,
+    VendorPricing,
+    VendorEndpoint,
+    SearchResult,
+    CategoryInfo,
+    QuickSearchResult,
+    HealthCheck,
+)
+
 # Bond Management
 from machpay.bond import BondManager, AgentAccountData, GlobalBondData, format_usdc, parse_usdc
 
@@ -59,6 +72,16 @@ __all__ = [
     "VendorSearchResult",
     # Config
     "MachPayConfig",
+    # Discovery
+    "DiscoveryClient",
+    "VendorInfo",
+    "VendorMetrics",
+    "VendorPricing",
+    "VendorEndpoint",
+    "SearchResult",
+    "CategoryInfo",
+    "QuickSearchResult",
+    "HealthCheck",
     # Bond Management
     "BondManager",
     "AgentAccountData",

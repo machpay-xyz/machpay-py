@@ -350,6 +350,99 @@ async def find_cheapest_llm():
 asyncio.run(find_cheapest_llm())
 ```
 
+### Marketplace Discovery (Advanced)
+
+The MachPay Marketplace provides advanced vendor discovery with real-time metrics:
+
+```python
+import asyncio
+from machpay import MachPayClient
+
+async def discover_vendors():
+    async with MachPayClient.from_env() as client:
+        # Search for weather APIs with high uptime
+        results = await client.discovery.search(
+            query="weather forecast",
+            categories=["weather"],
+            min_uptime=99.5,
+            sort_by="rating"
+        )
+        
+        print(f"Found {results.total} vendors")
+        
+        for vendor in results.vendors:
+            print(f"\n{vendor.name}")
+            print(f"  Category: {vendor.category}")
+            print(f"  Price: ${vendor.pricing.price_usd}/request")
+            print(f"  Uptime: {vendor.metrics.uptime_pct}%")
+            print(f"  Rating: {vendor.metrics.rating_score}/5")
+            print(f"  Latency: {vendor.metrics.avg_latency_ms}ms")
+            print(f"  Gateway: {vendor.gateway_url()}")
+        
+        # Get featured vendors
+        featured = await client.discovery.get_featured(limit=5)
+        
+        # Get vendor by ID or slug
+        vendor = await client.discovery.get_vendor("openweather-pro")
+        
+        # Get all categories
+        categories = await client.discovery.get_categories()
+        for cat in categories:
+            print(f"{cat.category}: {cat.count} vendors")
+        
+        # Find the cheapest vendor
+        cheapest = results.cheapest(1)[0]
+        print(f"Cheapest: {cheapest.name} at ${cheapest.best_price()}/req")
+        
+        # Find the fastest vendor
+        fastest = results.fastest(1)[0]
+        print(f"Fastest: {fastest.name} at {fastest.metrics.avg_latency_ms}ms")
+
+asyncio.run(discover_vendors())
+```
+
+### Smart Vendor Selection
+
+Programmatically select the best vendor for your use case:
+
+```python
+import asyncio
+from machpay import MachPayClient
+
+async def smart_selection():
+    async with MachPayClient.from_env() as client:
+        # Search with strict requirements
+        results = await client.discovery.search(
+            query="LLM API",
+            min_uptime=99.9,
+            min_rating=4.5,
+            max_latency=100,
+            sort_by="popular"
+        )
+        
+        if not results.vendors:
+            raise Exception("No vendors match requirements")
+        
+        # Select best vendor
+        best = results.vendors[0]
+        
+        print(f"Selected: {best.name}")
+        print(f"  Gateway: {best.gateway_url()}")
+        print(f"  Uptime: {best.metrics.uptime_pct}%")
+        print(f"  Price: ${best.pricing.price_usd}/req")
+        
+        # Make a call through the vendor
+        response = await client.pay_and_call(
+            url=f"{best.gateway_url()}/completions",
+            method="POST",
+            json={"prompt": "Hello, world!"}
+        )
+        
+        return response.json()
+
+asyncio.run(smart_selection())
+```
+
 ### With Telemetry Tracking
 
 ```python
@@ -437,6 +530,60 @@ asyncio.run(safe_payment())
 | `price_per_call` | `float` | Cost per API call in USDC |
 | `success_rate` | `float` | Historical success rate (%) |
 | `total_requests` | `int` | Total requests served |
+
+### DiscoveryClient
+
+| Method | Description |
+|--------|-------------|
+| `search(query, **filters)` | Search vendors with filters |
+| `get_featured(limit)` | Get featured vendors |
+| `get_vendor(id_or_slug)` | Get vendor by ID or slug |
+| `get_vendor_health(id, limit)` | Get health check history |
+| `get_categories()` | Get all categories with counts |
+| `get_vendors_by_category(cat)` | Get vendors in category |
+| `quick_search(query, limit)` | Fast autocomplete search |
+| `find_best_vendor(query)` | Find top-rated vendor |
+| `find_cheapest_vendor(query)` | Find lowest-priced vendor |
+| `find_fastest_vendor(query)` | Find lowest-latency vendor |
+
+### VendorInfo
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | `int` | Unique vendor identifier |
+| `app_id` | `str` | MachPay app ID (mp_app_xxx) |
+| `slug` | `str` | URL-friendly identifier |
+| `name` | `str` | Human-readable name |
+| `description` | `str` | Service description |
+| `category` | `str` | Service category |
+| `is_verified` | `bool` | Verified by MachPay |
+| `pricing` | `VendorPricing` | Pricing information |
+| `metrics` | `VendorMetrics` | Performance metrics |
+| `gateway_url()` | method | Get MachPay gateway URL |
+| `best_price()` | method | Get lowest endpoint price |
+
+### VendorMetrics
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `uptime_pct` | `float` | Uptime percentage (0-100) |
+| `avg_latency_ms` | `int` | Average latency in ms |
+| `rating_score` | `float` | Rating (0-5) |
+| `success_rate` | `float` | Success rate (0-100) |
+| `unique_agents` | `int` | Number of agent users |
+| `total_requests` | `int` | Lifetime request count |
+
+### SearchResult
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `vendors` | `List[VendorInfo]` | Matching vendors |
+| `total` | `int` | Total matches |
+| `has_more` | `bool` | More results available |
+| `top_by_rating(n)` | method | Get top N by rating |
+| `top_by_uptime(n)` | method | Get top N by uptime |
+| `cheapest(n)` | method | Get N cheapest |
+| `fastest(n)` | method | Get N fastest |
 
 ---
 
